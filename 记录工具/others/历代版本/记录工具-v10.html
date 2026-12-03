@@ -1,0 +1,2111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#f4f7f5">
+<title>记录工具</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
+    color: #172d26;
+    background: #f4f7f5;
+    --ink: #172d26;
+    --muted: #546861;
+    --line: #dce6e0;
+    --item-border: 2px solid #879c91;
+    --panel: #fff;
+    --green: #235d49;
+    --green-hover: #174c39;
+    --green-soft: #e5f1ea;
+    --danger: #a23639;
+    --radius: 16px;
+    --checkbox-size: 22px;
+    --page-width: 850px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { min-width: 0; min-height: 100vh; margin: 0; }
+  body.modal-open { overflow: hidden; }
+  button, input, textarea, select { font: inherit; }
+  button, summary { -webkit-tap-highlight-color: transparent; }
+  button, select { cursor: pointer; }
+  button:disabled, select:disabled { cursor: default; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 3px solid #4d9a7e;
+    outline-offset: 2px;
+  }
+  [hidden] { display: none !important; }
+  .icon { display: inline-block; flex: none; width: 20px; height: 20px; vertical-align: middle; }
+  .topbar { border-bottom: 1px solid #e2ebe5; background: #f9fbfa; }
+  .brand, main {
+    width: min(100%, var(--page-width));
+    margin: 0 auto;
+    padding-inline: 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; min-height: 65px; font-weight: 700; }
+  .brand-mark {
+    display: grid; place-items: center;
+    width: 34px; height: 34px;
+    color: var(--green); background: var(--green-soft); border-radius: 11px;
+  }
+  .brand-mark .icon { width: 19px; height: 19px; }
+  main { padding-top: 30px; padding-bottom: calc(126px + env(safe-area-inset-bottom, 0px)); }
+  main.has-record-search { padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
+  .page-header { margin: 0 0 19px; }
+  .page-heading { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+  .heading-text { flex: 1; min-width: 0; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(1.65rem, 4.9vw, 2.05rem); line-height: 1.2; overflow-wrap: anywhere; }
+  h1:focus, .modal-title:focus { outline: none; }
+  h2 { font-size: 1.08rem; line-height: 1.4; }
+  .subheading {
+    margin-top: 6px; color: var(--muted); font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere;
+  }
+  .breadcrumb { margin: -8px 0 7px; }
+  .back-button, .plain-button, .button, .icon-button, .nav-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border: 1px solid transparent; color: var(--ink); background: transparent;
+  }
+  .back-button {
+    min-height: 42px; padding: 0 8px 0 0; color: var(--green); font-size: .88rem; font-weight: 650;
+  }
+  .back-button .icon { width: 16px; }
+  .button, .plain-button { min-height: 44px; border-radius: 11px; padding: 9px 14px; font-weight: 650; }
+  .button { border-color: var(--line); background: var(--panel); }
+  .button:hover { background: #f1f6f3; }
+  .backup-tools { display: inline-flex; flex: none; }
+  .backup-tools .backup-download { border-start-end-radius: 0; border-end-end-radius: 0; }
+  .backup-tools .backup-menu {
+    margin-inline-start: -1px; min-width: 44px; padding: 0;
+    border-start-start-radius: 0; border-end-start-radius: 0;
+  }
+  .backup-menu .icon { width: 16px; height: 16px; }
+  .button.primary, .icon-button.add { color: white; border-color: var(--green); background: var(--green); }
+  .button.primary:hover, .icon-button.add:hover { background: var(--green-hover); }
+  .button.danger { color: white; background: var(--danger); border-color: var(--danger); }
+  .button.danger:hover { background: #892b2e; }
+  .button:disabled, .plain-button:disabled { opacity: .5; }
+  .plain-button { color: var(--green); }
+  .plain-button:hover { background: var(--green-soft); }
+  .icon-button { flex: none; min-width: 44px; min-height: 44px; padding: 0; border-radius: 12px; }
+  .icon-button.add { width: 46px; height: 46px; box-shadow: 0 3px 9px #235d4926; }
+  .icon-button.add .icon { width: 23px; height: 23px; }
+  .icon-button.settings { border-color: var(--line); background: white; color: var(--green); }
+  .icon-button.settings:hover, .icon-button.dots:hover, .icon-button.close:hover { background: var(--green-soft); }
+  .icon-button.dots { color: #4a6358; }
+  .icon-button.dots .icon { width: 19px; height: 19px; }
+  .surface {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+  }
+  .empty {
+    display: grid; justify-items: center; gap: 12px; padding: clamp(30px, 7vw, 60px) 16px;
+    text-align: center;
+  }
+  .empty-mark {
+    width: 54px; height: 54px; display: grid; place-items: center;
+    border-radius: 17px; background: var(--green-soft); color: var(--green);
+  }
+  .empty-mark .icon { width: 26px; height: 26px; }
+  .empty h2 { font-size: 1.02rem; }
+  .empty .button { margin-top: 2px; color: var(--green); font-size: .88rem; }
+  .memo-list { display: grid; gap: 10px; }
+  .memo-card {
+    position: relative; display: flex; align-items: center; gap: 12px; min-height: 65px; padding: 6px 10px 6px 14px;
+    border: var(--item-border);
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  .memo-card:hover, .data-row.openable:hover { border-color: #5f7f70; }
+  .memo-mark {
+    display: grid; place-items: center; flex: none; width: 42px; height: 42px;
+    border-radius: 12px; color: var(--green); background: #eaf3ed;
+  }
+  .memo-text { min-width: 0; flex: 1; }
+  .memo-title { display: block; overflow-wrap: anywhere; font-weight: 700; }
+  .memo-preview {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; margin-top: 3px; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere;
+  }
+  .order-help { color: var(--muted); font-size: .78rem; margin-top: 10px; }
+  .row-link {
+    position: absolute; z-index: 1; inset: 0 49px 0 0;
+    width: auto; height: auto; padding: 0; border: 0; border-radius: var(--radius) 0 0 var(--radius);
+    background: transparent;
+  }
+  .memo-card .dots, .data-row .dots { position: relative; z-index: 2; }
+  .memo-placeholder { background: #e8f2ec; border-style: dashed; border-color: #779b87; }
+  .memo-placeholder > * { visibility: hidden; }
+  .memo-ghost {
+    position: fixed; z-index: 25; margin: 0; box-shadow: 0 10px 28px #1e42313d;
+    pointer-events: none; border-color: #78a48f;
+  }
+  .data-grid {
+    --columns: 54px minmax(0, 1.3fr) minmax(0, 1fr) 44px;
+    display: grid; gap: 7px;
+  }
+  .data-grid.plans, .data-grid.members, .data-grid.attendance {
+    --columns: 54px minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.15fr) 44px;
+  }
+  .grid-line {
+    position: relative; display: grid; grid-template-columns: var(--columns); align-items: center; gap: 10px;
+    padding-inline: 13px 7px;
+  }
+  .grid-head { min-height: 26px; color: var(--muted); font-size: .77rem; font-weight: 650; line-height: 1.3; }
+  .data-row {
+    min-height: 52px; padding-block: 1px; border: var(--item-border);
+    border-radius: 12px; background: var(--panel);
+    font-size: .9rem; line-height: 1.38;
+  }
+  .grid-head { border: var(--item-border); border-color: transparent; }
+  .data-row .row-link { border-radius: 11px 0 0 11px; }
+  .cell { min-width: 0; overflow-wrap: anywhere; }
+  .cell.number { font-variant-numeric: tabular-nums; color: #415b50; font-weight: 650; }
+  .cell.name { font-weight: 700; }
+  .cell.note, .cell.secondary { color: var(--muted); font-size: .84rem; }
+  .cell.note, .state-note { white-space: pre-wrap; }
+  .cell-caption { display: none; }
+  .grid-line .dots { justify-self: end; }
+  .status-label {
+    display: inline-block; max-width: 100%; padding: 3px 7px; border-radius: 6px; font-weight: 700;
+    font-size: .76rem; line-height: 1.23; color: var(--status-ink, var(--muted));
+    background: var(--status-badge, #edf2ef); overflow-wrap: anywhere;
+  }
+  .state-note, .state-period {
+    display: block; margin-top: 4px; color: #465b52; font-size: .76rem; overflow-wrap: anywhere;
+  }
+  .data-row[data-color] { background: var(--status-bg); }
+  [data-color="blue"] { --status-bg: #d8eaff; --status-border: #9bbfe9; --status-badge: #bdd9fa; --status-ink: #184471; }
+  [data-color="amber"] { --status-bg: #ffe8cd; --status-border: #e7b77b; --status-badge: #fbd39e; --status-ink: #663a10; }
+  [data-color="green"] { --status-bg: #dbeed8; --status-border: #a0c99a; --status-badge: #bfdfb9; --status-ink: #245431; }
+  [data-color="purple"] { --status-bg: #eadfff; --status-border: #bea6e6; --status-badge: #d9c6f7; --status-ink: #503178; }
+  [data-color="rose"] { --status-bg: #fbdce6; --status-border: #e2a2b5; --status-badge: #f3bfd0; --status-ink: #742644; }
+  .session-strip {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; row-gap: 2px;
+    padding: 7px 10px 7px 12px; margin-bottom: 18px; border-color: #d4e5dc; background: #eaf3ed;
+  }
+  .session-date {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+    border: 0; background: transparent; padding: 0 3px; border-radius: 8px;
+    color: var(--green); text-align: start; font-size: .9rem; font-weight: 700;
+  }
+  .session-date .icon { width: 17px; height: 17px; }
+  .session-date .date-label { display: block; color: #426c5a; font-size: .72rem; font-weight: 600; }
+  .session-date:hover strong { text-decoration: underline; }
+  .session-strip .session-reset { padding-inline: 9px; font-size: .78rem; white-space: nowrap; }
+  .session-strip .session-reset:disabled {
+    opacity: 1; color: #526a5d; background: #dce8e1; border-color: #b5cabd;
+  }
+  .session-actions { display: flex; align-items: center; gap: 7px; margin-left: auto; }
+  .session-total { min-width: 0; font-size: .77rem; color: #3e5f51; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .groups { display: grid; gap: 13px; }
+  .group { padding: 9px 12px 10px; border: var(--item-border); }
+  .group-top { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin-bottom: 4px; }
+  .group-title { flex: 1 1 125px; display: flex; align-items: flex-start; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+  .group-number {
+    max-width: 45%; border-radius: 6px; padding: 2px 6px; color: var(--green); background: var(--green-soft);
+    font-size: .83rem; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  }
+  .group-all, .check-hit {
+    display: inline-flex; min-height: 44px; align-items: center; justify-content: center;
+    gap: 7px; padding: 3px; cursor: pointer;
+  }
+  .check-hit { min-width: 44px; }
+  .group-all { color: var(--green); font-size: .78rem; font-weight: 650; }
+  .group-all:has(input:disabled) { opacity: .65; cursor: default; }
+  .group-empty {
+    padding: 9px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted);
+    font-size: .82rem; background: #fafcfb;
+  }
+  .attendance .data-row { min-height: 50px; }
+  .data-grid.attendance .grid-line { padding-inline: 9px 4px; }
+  .attendance .grid-head .check-cell { text-align: center; }
+  input[type="checkbox"], input[type="radio"] { width: 19px; height: 19px; margin: 0; accent-color: var(--green); cursor: pointer; flex: none; }
+  input[type="checkbox"] { width: var(--checkbox-size); height: var(--checkbox-size); }
+  input[type="checkbox"]:disabled { cursor: default; }
+  .plan-footer { display: flex; margin-top: 17px; }
+  .export-button { flex: 1; }
+  .bottom-dock {
+    position: fixed; z-index: 10; left: 50%; bottom: calc(15px + env(safe-area-inset-bottom, 0px));
+    display: grid; gap: 7px; width: min(358px, calc(100% - 26px)); transform: translateX(-50%);
+  }
+  .record-search {
+    min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--panel); box-shadow: 0 8px 23px #274b3619;
+  }
+  .record-no-match { margin-top: 14px; }
+  .bottom-nav {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
+    min-width: 0; padding: 5px 7px;
+    border: 1px solid #e0e8e3; border-radius: 35px; background: #fff;
+    box-shadow: 0 10px 30px #274b3625;
+  }
+  .nav-button {
+    min-width: 0; min-height: 57px; flex-direction: column; gap: 3px; padding: 4px;
+    border-radius: 27px; color: #556b61; font-size: .75rem; line-height: 1.15; font-weight: 650;
+  }
+  .nav-button:hover { background: #f1f5f2; }
+  .nav-button[aria-current="page"] { color: var(--green); background: var(--green-soft); }
+  .nav-button .icon { width: 22px; height: 22px; }
+  .popover {
+    position: fixed; z-index: 21; display: grid; gap: 2px; min-width: 142px; padding: 5px;
+    background: white; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 7px 24px #213e2d2a;
+  }
+  .menu-option {
+    display: flex; align-items: center; gap: 8px; min-height: 43px; padding: 6px 10px;
+    border: 0; border-radius: 7px; color: var(--ink); background: transparent; text-align: start;
+  }
+  .menu-option:hover { background: var(--green-soft); }
+  .menu-option.destructive { color: var(--danger); }
+  .menu-option .icon { width: 16px; height: 16px; }
+
+  dialog {
+    width: min(100% - 26px, 450px); max-width: none;
+    max-height: 90vh; max-height: 90dvh; margin: auto; padding: 0; overflow: hidden;
+    border: 1px solid #d7e3da; border-radius: 20px; background: white; color: var(--ink);
+    box-shadow: 0 20px 65px #142a2350;
+  }
+  dialog.export-dialog { width: min(100% - 20px, 720px); }
+  dialog::backdrop { background: #162e2869; }
+  .modal-form { display: flex; flex-direction: column; max-height: 89vh; max-height: 89dvh; }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex: none; padding: 8px 9px 8px 19px; border-bottom: 1px solid #e9efeb;
+  }
+  .modal-title { font-size: 1.16rem; overflow-wrap: anywhere; }
+  .modal-head .icon-button { color: var(--muted); }
+  .modal-body { padding: 16px 19px; overflow: auto; overscroll-behavior: contain; min-height: 0; }
+  .export-dialog .modal-body { scrollbar-gutter: stable; }
+  .modal-footer {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px;
+    flex: none; padding: 11px 16px; border-top: 1px solid #e9efeb; background: #fcfdfc;
+  }
+  .modal-footer .to-left { margin-right: auto; }
+  .modal-description { color: var(--muted); line-height: 1.55; font-size: .91rem; overflow-wrap: anywhere; }
+  .fields { display: grid; gap: 13px; }
+  .field { display: grid; gap: 6px; min-width: 0; }
+  .field-label, .field legend { font-size: .87rem; font-weight: 750; }
+  .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea {
+    width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px;
+    border: 1px solid #bdcdc3; border-radius: 9px; color: var(--ink); background: #fff;
+    font-size: 16px;
+  }
+  .field textarea { min-height: 72px; resize: vertical; }
+  .field textarea.memo-body { min-height: 130px; }
+  .field select:disabled { color: var(--muted); background: #f1f5f2; }
+  .field input[aria-invalid="true"], .field textarea[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--danger); }
+  .required-mark, .optional-mark { margin-left: 5px; font-size: .8em; white-space: nowrap; }
+  .required-mark { color: #9b3335; }
+  .optional-mark { color: var(--muted); font-weight: 600; }
+  .field-help { color: var(--muted); font-size: .78rem; line-height: 1.45; }
+  .content-count { justify-self: end; font-variant-numeric: tabular-nums; }
+  .content-count[data-over-limit] { color: var(--danger); font-weight: 700; }
+  .form-error {
+    flex: none; margin: 0 16px 9px; border: 1px solid #ebc5c7; border-radius: 8px; padding: 8px 10px;
+    color: #8b2e31; background: #fff0f0; font-size: .84rem; line-height: 1.45;
+  }
+  .inline-alert { color: #754708; background: #fff4df; border-radius: 8px; padding: 8px 10px; font-size: .81rem; line-height: 1.45; }
+  .memo-full { overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.65; }
+  .status-field { scroll-margin-top: 6px; }
+  .status-picker { min-width: 0; }
+  .status-trigger, .status-option {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 9px;
+    border: 1px solid var(--status-border, #bdcdc3); background: var(--status-bg, #fff);
+    color: var(--status-ink, var(--ink)); font-size: 16px; text-align: start; overflow-wrap: anywhere;
+  }
+  .status-trigger { list-style: none; cursor: pointer; }
+  .status-trigger::-webkit-details-marker { display: none; }
+  .status-picker[open] .status-trigger .icon { transform: rotate(180deg); }
+  .status-options {
+    display: grid; gap: 5px; margin-top: 6px; padding: 6px;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  }
+  .status-option { padding-block: 6px; border: var(--item-border); background: var(--status-bg, #f1f4f2); }
+  .status-option[aria-pressed="true"] { border-color: var(--status-ink, var(--green)); font-weight: 750; }
+  .status-option .icon { width: 18px; height: 18px; visibility: hidden; }
+  .status-option[aria-pressed="true"] .icon { visibility: visible; }
+  .state-fields { display: grid; gap: 11px; padding: 11px; border: 1px solid var(--line); border-radius: 11px; background: #f8faf8; }
+  fieldset.field { border: 0; padding: 0; margin: 0; }
+  fieldset.field legend { padding: 0 0 6px; }
+  .date-parts { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; }
+  .date-parts select { padding-inline: 6px; }
+  .palette { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .color-option {
+    display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 44px; padding: 6px 8px;
+    border: var(--item-border); border-radius: 9px; background: var(--status-bg);
+    color: var(--status-ink); font-size: .83rem; font-weight: 650; cursor: pointer;
+  }
+  .color-option:has(input:disabled) { opacity: .56; cursor: default; }
+  .color-option .color-usage { display: block; font-size: .71rem; font-weight: 500; overflow-wrap: anywhere; }
+  .presets-list, .export-options, .pick-list { display: grid; gap: 7px; }
+  .preset-row {
+    display: flex; align-items: center; gap: 8px; padding: 1px 4px 1px 8px;
+    background: var(--status-bg); border: var(--item-border); border-radius: 10px;
+  }
+  .preset-row .name { min-width: 0; flex: 1; color: var(--status-ink); overflow-wrap: anywhere; font-weight: 700; }
+  .preset-row .icon-button { color: var(--status-ink); }
+  .preset-row .icon-button:hover { background: var(--status-badge); }
+  .preset-count { margin-top: 9px; color: var(--muted); font-size: .79rem; }
+  .member-picker, .recent-dates { display: grid; gap: 7px; }
+  .member-search { position: relative; }
+  .member-search .icon {
+    position: absolute; inset-inline-start: 11px; top: 50%; transform: translateY(-50%);
+    width: 17px; height: 17px; color: var(--muted); pointer-events: none;
+  }
+  .field.member-search input[type="search"] { min-height: 38px; padding-block: 5px; padding-inline-start: 36px; }
+  .member-search input::placeholder { color: var(--muted); opacity: 1; }
+  .plan-group-heading, .plan-group-row, .plan-group-actions { display: flex; align-items: center; }
+  .plan-group-heading { justify-content: space-between; gap: 8px; }
+  .plan-group-heading .button { font-size: .83rem; }
+  .plan-group-heading .icon { width: 16px; height: 16px; }
+  .plan-group-row { gap: 5px; padding: 1px 4px 1px 10px; border: var(--item-border); border-radius: 9px; }
+  .plan-group-label { flex: 1; min-width: 0; font-size: .87rem; overflow-wrap: anywhere; }
+  .plan-group-label small { display: block; margin-top: 2px; color: var(--muted); }
+  .recent-dates .button { justify-content: space-between; border: var(--item-border); color: var(--green); font-size: .88rem; }
+  .pick-list { max-height: min(300px, 36vh); overflow: auto; padding: 3px; overscroll-behavior: contain; }
+  .pick-item {
+    display: grid; grid-template-columns: var(--checkbox-size) minmax(26px, auto) minmax(0, 1fr);
+    align-items: center; gap: 9px; min-height: 44px; padding: 4px 8px;
+    border: var(--item-border); border-radius: 8px; cursor: pointer;
+  }
+  .pick-item.unavailable { color: #687872; background: #eef2ef; opacity: .8; cursor: default; }
+  .pick-item:has(input:checked) { border-color: #5f7f70; background: var(--green-soft); }
+  .pick-item .number { max-width: 68px; color: var(--muted); font-size: .77rem; overflow-wrap: anywhere; }
+  .pick-label { min-width: 0; overflow-wrap: anywhere; font-size: .88rem; }
+  .pick-label small { display: block; color: var(--muted); font-size: .73rem; }
+  .export-options .button { justify-content: space-between; text-align: start; }
+  .option-count { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+  .export-meta {
+    display: grid; gap: 5px; padding: 10px 11px; border-radius: 9px;
+    color: #335749; background: var(--green-soft); font-size: .84rem; line-height: 1.45; overflow-wrap: anywhere;
+  }
+  .export-meta strong { color: var(--ink); }
+  .export-groups { margin-top: 13px; }
+  .export-grid {
+    --columns: 52px minmax(0, 1fr) minmax(0, 1.2fr);
+    display: grid; gap: 7px;
+  }
+  .export-grid .grid-line { padding-inline: 10px; }
+  .export-row {
+    align-items: start; min-height: 44px; padding-block: 6px;
+    border: var(--item-border); border-radius: 12px; background: var(--status-bg, var(--panel));
+    font-size: .87rem; line-height: 1.4;
+  }
+  .export-empty { margin-top: 14px; color: var(--muted); font-size: .9rem; }
+  .storage-warning {
+    width: min(calc(100% - 28px), 802px); margin: 12px auto 0; padding: 8px 11px; border-radius: 9px;
+    color: #73460e; background: #fff0d5; font-size: .86rem; line-height: 1.45;
+  }
+
+  @media (max-width: 600px) {
+    .brand, main { padding-inline: 15px; }
+    .brand { min-height: 57px; }
+    main { padding-top: 19px; }
+    .page-header { margin-bottom: 14px; }
+    .grid-line { gap: 6px; padding-inline: 8px 4px; }
+    .data-grid { --columns: 34px minmax(0, 1.35fr) minmax(0, 1fr) 44px; }
+    .data-grid.plans, .data-grid.members, .data-grid.attendance {
+      --columns: 34px minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.12fr) 44px;
+    }
+    .data-row { font-size: .82rem; min-height: 50px; }
+    .cell.note, .cell.secondary, .state-note, .state-period { font-size: .74rem; }
+    .status-label { padding-inline: 5px; font-size: .72rem; }
+    .group { padding: 6px 8px 7px; }
+    .group-title { flex-basis: 100px; }
+    .group-title h2 { font-size: .97rem; }
+    .group-all { gap: 5px; }
+    .data-grid.attendance .grid-line { padding-inline: 5px 2px; }
+    .export-grid { --columns: 36px minmax(0, 1fr) minmax(0, 1.2fr); }
+    .export-grid .grid-line { padding-inline: 7px; }
+  }
+  @media (max-width: 520px) {
+    .data-grid .grid-head {
+      display: flex; flex-wrap: wrap; gap: 3px 12px; min-height: 0;
+      padding: 2px 8px; font-size: .72rem;
+    }
+    .grid-head span:empty { display: none; }
+    .data-grid .data-row {
+      grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) 44px;
+      grid-template-areas: "number name name action" "note note note note";
+      align-items: start; gap: 0 8px; padding: 1px 6px 5px 9px;
+    }
+    .data-grid:is(.plans, .members, .attendance) .data-row {
+      grid-template-areas: "number name name action" "note note detail detail";
+    }
+    .data-grid.attendance .data-row { padding-inline: 9px 6px; }
+    .data-row .number {
+      grid-area: number; justify-self: start; align-self: center; max-width: 100%;
+      padding: 2px 5px; border-radius: 5px; background: var(--status-badge, #edf3ef);
+      color: var(--status-ink, var(--green)); font-size: .77rem;
+    }
+    .data-row .name { grid-area: name; align-self: center; padding-block: 4px; font-size: .94rem; }
+    .data-row .note { grid-area: note; }
+    .data-row :is(.status, .secondary) { grid-area: detail; }
+    .data-row :is(.check-hit, .dots) { grid-area: action; align-self: center; }
+    .data-row :is(.note, .status, .secondary) {
+      border-top: 1px solid var(--status-border, var(--line)); padding-top: 3px; font-size: .8rem;
+    }
+    .data-row .state-note, .data-row .state-period { font-size: .77rem; }
+    .cell-caption {
+      display: block; margin-bottom: 3px; color: var(--muted); font-size: .72rem;
+      font-weight: 650; white-space: normal;
+    }
+  }
+  @media (max-width: 370px) {
+    .brand, main { padding-inline: 10px; }
+    .modal-body { padding-inline: 13px; }
+    .modal-head { padding-left: 13px; }
+    .modal-footer { padding-inline: 12px; }
+    .session-strip { padding-inline: 7px; }
+    .session-actions { gap: 6px; }
+    .session-strip .session-reset { padding-inline: 7px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>记录工具</span></div>
+  </header>
+  <p id="storage-warning" class="storage-warning" role="status" hidden></p>
+  <main id="main"></main>
+  <div class="bottom-dock" id="bottom-dock">
+    <div class="record-search" id="record-search" hidden></div>
+    <nav class="bottom-nav" id="navigation" aria-label="主导航"></nav>
+  </div>
+  <div id="menu" class="popover" role="group" aria-label="条目操作" hidden></div>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+<script>
+"use strict";
+
+const icons = {
+  memo: '<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"/><path d="M13 3v6a1 1 0 0 0 1 1h6M8 14h8m-8 3h6"/>',
+  record: '<rect x="7" y="2.5" width="10" height="4.5" rx="1.5"/><path d="M17 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m1 8 2 2 4-4m0 6h3"/>',
+  manage: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--icon-fill, #fff)"/><circle cx="15" cy="12" r="2" fill="var(--icon-fill, #fff)"/><circle cx="10" cy="18" r="2" fill="var(--icon-fill, #fff)"/>',
+  list: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h.01M8 15h.01M12 9h4m-4 6h4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  back: '<path d="m14 5-7 7 7 7"/>',
+  dots: '<circle cx="12" cy="5" r="1.55" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.55" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.55" fill="currentColor" stroke="none"/>',
+  settings: '<path d="M10.4 2.8h3.2l.7 2.5 2 .9 2.3-1.2 2.2 2.2-1.2 2.3.9 2 2.5.7v3.2l-2.5.7-.9 2 1.2 2.3-2.2 2.2-2.3-1.2-2 .9-.7 2.5h-3.2l-.7-2.5-2-.9-2.3 1.2-2.2-2.2 1.2-2.3-.9-2-2.5-.7v-3.2l2.5-.7.9-2-1.2-2.3 2.2-2.2 2.3 1.2 2-.9z" transform="translate(1.28 .3) scale(.89)"/><circle cx="12" cy="12.6" r="3"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/>',
+  export: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  edit: '<path d="m14 5 5 5M4 20l4.5-1 11-11a2 2 0 0 0 0-2.8l-.7-.7a2 2 0 0 0-2.8 0L5 15.5z"/>',
+  delete: '<path d="M3 6h18m-11 0V3h4v3M6 6l1 14h10l1-14m-8 4v6m4-6v6"/>',
+  up: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
+  down: '<path d="M12 5v14m-6-6 6 6 6-6"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>',
+  restore: '<path d="M4 5v6h6m-6 0a8 8 0 1 1 2 7"/>'
+};
+
+const tabs = [
+  { key: "memo", label: "备忘录", icon: "memo" },
+  { key: "records", label: "记录", icon: "record" },
+  { key: "manage", label: "管理", icon: "manage" }
+];
+const palette = [
+  { key: "blue", name: "蓝色" },
+  { key: "amber", name: "橙色" },
+  { key: "green", name: "绿色" },
+  { key: "purple", name: "紫色" },
+  { key: "rose", name: "玫红色" }
+];
+const storageKey = "class-roll-call.v1";
+const backupFormat = "class-roll-call.backup";
+const earliestDate = "2026-12-01";
+const latestDate = "2030-12-31";
+const unassignedId = "unassigned";
+const main = document.querySelector("#main");
+const nav = document.querySelector("#navigation");
+const recordSearch = document.querySelector("#record-search");
+const modal = document.querySelector("#modal");
+const menu = document.querySelector("#menu");
+const warning = document.querySelector("#storage-warning");
+let view = { tab: "memo" };
+let data = { memos: [], rosters: [], plans: [] };
+let modalOrigin = null;
+let menuAnchor = null;
+let drag = null;
+let suppressMemoClickUntil = 0;
+
+function icon(name) {
+  return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>';
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]
+  ));
+}
+
+function uid() {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function ordered(items) {
+  return [...items].sort((a, b) => a.number.length - b.number.length
+    || (a.number < b.number ? -1 : a.number > b.number ? 1 : 0));
+}
+
+function findById(items, id) {
+  return items.find(item => item.id === id);
+}
+
+function localDate(now = new Date()) {
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, "0")).join("-");
+}
+
+function displayDate(date) {
+  const [year, month, day] = date.split("-");
+  return year + "年" + Number(month) + "月" + Number(day) + "日";
+}
+
+function storageWarning(message) {
+  warning.hidden = !message;
+  warning.textContent = message || "";
+}
+
+function readState(raw) {
+  const stored = JSON.parse(raw);
+  if (!stored || !Array.isArray(stored.memos) || !Array.isArray(stored.rosters) || !Array.isArray(stored.plans)) {
+    throw new Error("Unexpected storage format");
+  }
+  return stored;
+}
+
+try {
+  const stored = localStorage.getItem(storageKey);
+  if (stored !== null) data = readState(stored);
+} catch {
+  storageWarning("无法读取已保存的数据。请在支持本地存储的浏览器中打开这个文件。");
+}
+
+function save(change) {
+  const updated = JSON.parse(JSON.stringify(data));
+  change(updated);
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+    storageWarning("");
+  } catch {
+    storageWarning("浏览器暂时无法保存。此次修改仅保留在当前页面，关闭或刷新后可能丢失。");
+  }
+  data = updated;
+}
+
+function downloadBackup() {
+  const now = new Date();
+  const time = now.toTimeString().slice(0, 8).replace(/:/g, "");
+  const contents = JSON.stringify({ format: backupFormat, version: 1, createdAt: now.toISOString(), data }, null, 2);
+  const url = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "记录工具-备份-" + localDate(now) + "-" + time + ".json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function backupObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function backupList(items, validItem) {
+  if (!Array.isArray(items)) return false;
+  const ids = new Set();
+  for (const item of items) {
+    if (!backupObject(item) || typeof item.id !== "string" || !item.id || ids.has(item.id) || !validItem(item)) return false;
+    ids.add(item.id);
+  }
+  return true;
+}
+
+function backupText(value) {
+  return value == null || typeof value === "string";
+}
+
+function backupEntity(item) {
+  return typeof item.number === "string" && /^[1-9]\d*$/.test(item.number)
+    && typeof item.name === "string" && backupText(item.note);
+}
+
+function backupRoster(roster) {
+  if (!backupEntity(roster) || !backupList(roster.presets, preset => typeof preset.name === "string"
+    && palette.some(color => color.key === preset.color))) return false;
+  const presets = new Set(roster.presets.map(preset => preset.id));
+  return backupList(roster.members, member => {
+    if (!backupEntity(member)) return false;
+    const status = member.status;
+    return status == null || (backupObject(status) && presets.has(status.presetId) && backupText(status.note)
+      && [status.from, status.to].every(date => date == null || date === "" || isCalendarDate(date)));
+  });
+}
+
+function backupPlan(plan, roster) {
+  if (!backupEntity(plan) || !backupText(plan.rosterId) || !backupObject(plan.checksByDate)) return false;
+  const members = new Set(roster?.members.map(member => member.id));
+  const validMembers = ids => Array.isArray(ids) && ids.every(id => members.has(id));
+  return backupList(plan.groups, group => group.id !== unassignedId && backupEntity(group) && validMembers(group.memberIds))
+    && Object.entries(plan.checksByDate).every(([date, ids]) => isCalendarDate(date) && validMembers(ids))
+    && (plan.checkDateOrder === undefined || (Array.isArray(plan.checkDateOrder) && plan.checkDateOrder.every(isCalendarDate)));
+}
+
+function readBackup(raw) {
+  const file = JSON.parse(raw);
+  const restored = file?.data;
+  if (file?.format !== backupFormat || file.version !== 1 || !backupObject(restored)
+    || !backupList(restored.memos, memo => typeof memo.title === "string" && backupText(memo.body))
+    || !backupList(restored.rosters, backupRoster)) throw new Error("Invalid backup");
+  const rosters = new Map(restored.rosters.map(roster => [roster.id, roster]));
+  if (!backupList(restored.plans, plan => backupPlan(plan, rosters.get(plan.rosterId)))) throw new Error("Invalid backup plans");
+  return restored;
+}
+
+function chooseBackup() {
+  const notice = '<p class="modal-description" id="backup-notice">导入数据会覆盖当前所有数据</p>';
+  const fileField = field("备份文件", '<input type="file" name="backup" accept=".json,application/json" aria-describedby="backup-notice" required>', true);
+  const form = openDialog("从备份恢复", '<div class="fields">' + notice + fileField + '</div>', textButton("close", "取消"));
+  const input = form.elements.namedItem("backup");
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    if (!file) return;
+    clearFormError(form);
+    input.disabled = true;
+    let restored;
+    try {
+      restored = readBackup(await file.text());
+    } catch { /* The backup could not be read or did not match the app format. */ }
+    if (!modal.open || !form.isConnected) return;
+    let problem = "无法读取这份备份。请选择由记录工具下载的 JSON 备份文件。";
+    if (restored) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(restored));
+        problem = "";
+      } catch {
+        problem = "浏览器无法保存这份备份，当前数据已保留。";
+      }
+    }
+    if (problem) {
+      input.value = "";
+      input.disabled = false;
+      showFormError(form, new FormError(problem, input.name));
+      return;
+    }
+    data = restored;
+    storageWarning("");
+    go({ tab: "manage" });
+    const summary = "已恢复 " + data.memos.length + " 条备忘录、" + data.rosters.length + " 份名单、" + data.plans.length + " 个方案。";
+    openDialog("恢复完成", '<p class="modal-description">' + esc(summary) + '</p>', textButton("close", "完成", "button primary"));
+  });
+}
+
+window.addEventListener("storage", event => {
+  if (event.key !== storageKey || !event.newValue) return;
+  try {
+    data = readState(event.newValue);
+  } catch {
+    return;
+  }
+  if (drag) finishDrag(true);
+  closeMenu();
+  if (modal.open) closeDialog(false);
+  const plan = findById(data.plans, view.planId);
+  if (view.planId && (!plan || !findById(data.rosters, plan.rosterId))) view = { tab: "records" };
+  if (view.rosterId && !findById(data.rosters, view.rosterId)) view = { tab: "manage" };
+  render();
+});
+
+function action(name, id = "") {
+  return 'data-action="' + esc(name) + '"' + (id ? ' data-id="' + esc(id) + '"' : "");
+}
+
+function iconButton(name, label, symbol, id = "", className = "") {
+  return '<button type="button" class="icon-button ' + className + '" ' + action(name, id)
+    + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' + icon(symbol) + '</button>';
+}
+
+function dots(kind, id, label) {
+  return '<button type="button" class="icon-button dots" data-action="menu" data-kind="' + esc(kind)
+    + '" data-id="' + esc(id) + '" aria-expanded="false" aria-controls="menu" aria-label="'
+    + esc(label) + '">' + icon("dots") + '</button>';
+}
+
+function rowLink(name, id, label) {
+  return '<button type="button" class="row-link" ' + action(name, id) + ' aria-label="' + esc(label) + '"></button>';
+}
+
+function textButton(name, label, className = "button", id = "", symbol = "") {
+  return '<button class="' + className + '" type="button" ' + action(name, id) + '>'
+    + (symbol ? icon(symbol) : "") + esc(label) + '</button>';
+}
+
+function backupButtons() {
+  return '<div class="backup-tools" role="group" aria-label="备份工具">'
+    + textButton("download-backup", "备份", "button backup-download")
+    + '<button type="button" class="button backup-menu" data-action="menu" data-kind="backup"'
+    + ' aria-label="备份选项" title="备份选项" aria-expanded="false" aria-controls="menu">'
+    + icon("chevron") + '</button></div>';
+}
+
+function heading(title, { add, addLabel, back, description, settings, backup } = {}) {
+  return '<header class="page-header">'
+    + (back ? '<div class="breadcrumb">' + textButton("back", back, "back-button", "", "back") + '</div>' : "")
+    + '<div class="page-heading">'
+    + (settings ? iconButton("presets", "设置预设状态", "settings", "", "settings") : "")
+    + '<div class="heading-text"><h1 tabindex="-1">' + esc(title) + '</h1>'
+    + (description ? '<p class="subheading">' + esc(description) + '</p>' : "")
+    + '</div>'
+    + (backup ? backupButtons() : "")
+    + (add ? iconButton(add, addLabel, "plus", "", "add") : "")
+    + '</div></header>';
+}
+
+function emptyState(message, symbol, ability, label) {
+  return '<section class="surface empty"><div class="empty-mark">' + icon(symbol) + '</div><h2>' + esc(message) + '</h2>'
+    + (ability ? textButton(ability, label) : "") + '</section>';
+}
+
+function gridHead(labels) {
+  return '<div class="grid-line grid-head">'
+    + labels.map(label => '<span class="' + (label === "勾选" ? "check-cell" : "") + '">' + esc(label) + '</span>').join("")
+    + '</div>';
+}
+
+function cellCaption(label) {
+  return '<span class="cell-caption">' + esc(label) + '</span>';
+}
+
+function cell(value, type = "", caption = "") {
+  return '<span class="cell ' + type + '">' + (caption ? cellCaption(caption) : "")
+    + (value ? esc(value) : '<span aria-label="空">—</span>') + '</span>';
+}
+
+function colorAttribute(preset) {
+  return preset?.color ? ' data-color="' + esc(preset.color) + '"' : "";
+}
+
+function getStatus(member, roster, date = "") {
+  if (!member.status) return null;
+  const { presetId, from, to } = member.status;
+  const preset = findById(roster.presets, presetId);
+  if (!preset || (date && ((from && date < from) || (to && date > to)))) return null;
+  return { ...member.status, preset };
+}
+
+function statusContent(status, showInterval = false) {
+  if (!status) return '<span class="status-label">无</span>';
+  let interval = "";
+  if (showInterval && (status.from || status.to)) {
+    const start = status.from ? displayDate(status.from) : "";
+    const end = status.to ? displayDate(status.to) : "";
+    interval = start && end ? start + " 至 " + end : start ? start + " 起" : "截至 " + end;
+  }
+  return '<span class="status-label">' + esc(status.preset.name) + '</span>'
+    + (status.note ? '<span class="state-note">' + esc(status.note) + '</span>' : "")
+    + (interval ? '<span class="state-period">' + esc(interval) + '</span>' : "");
+}
+
+function statusCell(status, showInterval = false) {
+  return '<span class="cell status">' + cellCaption("状态") + statusContent(status, showInterval) + '</span>';
+}
+
+function renderMemo() {
+  const header = heading("备忘录", { add: "new-memo", addLabel: "新建备忘录" });
+  if (!data.memos.length) return header + emptyState("暂无备忘录", "memo", "new-memo", "新建备忘录");
+  const cards = data.memos.map(memo => (
+    '<article class="surface memo-card" data-memo-id="' + esc(memo.id) + '">'
+    + rowLink("open-memo", memo.id, "查看备忘录 " + memo.title)
+    + '<span class="memo-mark">' + icon("memo") + '</span>'
+    + '<div class="memo-text"><span class="memo-title">' + esc(memo.title) + '</span>'
+    + (memo.body ? '<p class="memo-preview">' + esc(memo.body) + '</p>' : "")
+    + '</div>' + dots("memo", memo.id, memo.title + "的操作") + '</article>'
+  )).join("");
+  return header + '<div class="memo-list">' + cards + '</div>'
+    + (data.memos.length > 1 ? '<p class="order-help">长按卡片可拖动排序</p>' : "");
+}
+
+function renderManage() {
+  const roster = findById(data.rosters, view.rosterId);
+  if (roster) {
+    const details = "共 " + roster.members.length + " 项" + (roster.note ? "--" + roster.note : "");
+    const header = heading(roster.name, {
+      add: "new-member", addLabel: "添加一项", back: "管理", description: details, settings: true
+    });
+    if (!roster.members.length) return header + emptyState("名单为空", "list", "new-member", "添加一项");
+    const rows = ordered(roster.members).map(member => {
+      const status = getStatus(member, roster);
+      return '<div class="grid-line data-row"' + colorAttribute(status?.preset) + '>'
+        + cell(member.number, "number") + cell(member.name, "name") + cell(member.note, "note", "备注")
+        + statusCell(status, true)
+        + dots("member", member.id, member.name + "的操作") + '</div>';
+    }).join("");
+    return header + '<div class="data-grid members">' + gridHead(["序号", "内容", "备注", "状态", ""]) + rows + '</div>';
+  }
+
+  const header = heading("管理", { add: "new-roster", addLabel: "新建名单", backup: true });
+  if (!data.rosters.length) return header + emptyState("暂无名单", "list", "new-roster", "新建名单");
+  const rows = ordered(data.rosters).map(item => (
+    '<div class="grid-line data-row openable">'
+    + rowLink("open-roster", item.id, "打开名单 " + item.name)
+    + cell(item.number, "number") + cell(item.name, "name") + cell(item.note, "note", "备注")
+    + dots("roster", item.id, item.name + "的操作") + '</div>'
+  )).join("");
+  return header + '<div class="data-grid">' + gridHead(["序号", "内容", "备注", ""]) + rows + '</div>';
+}
+
+function groupsForPlan(plan, roster) {
+  const groups = ordered(plan.groups).map(group => ({ ...group, members: [] }));
+  const unassigned = { id: unassignedId, name: "未分类", members: [] };
+  const byMember = new Map();
+  for (const group of groups) {
+    for (const memberId of group.memberIds) byMember.set(memberId, group);
+  }
+  for (const member of ordered(roster.members)) (byMember.get(member.id) || unassigned).members.push(member);
+  return [...groups, unassigned];
+}
+
+function groupTitle(group) {
+  return '<div class="group-title">' + (group.number ? '<span class="group-number">' + esc(group.number) + '</span>' : "")
+    + '<h2>' + esc(group.name) + '</h2></div>';
+}
+
+function renderGroup(group, roster) {
+  const rows = group.members.map(member => {
+    const status = getStatus(member, roster, view.date);
+    const searchKey = searchText(member.number + " " + member.name);
+    return '<div class="grid-line data-row" data-record-match="' + esc(searchKey) + '"' + colorAttribute(status?.preset) + '>'
+      + cell(member.number, "number") + cell(member.name, "name") + cell(member.note, "note", "备注")
+      + statusCell(status)
+      + '<label class="check-hit"><input type="checkbox" data-member-check="' + esc(member.id)
+      + '" aria-label="勾选 ' + esc(member.name) + '"></label></div>';
+  }).join("");
+  return '<section class="surface group" data-group-id="' + esc(group.id) + '"><header class="group-top">'
+    + '<label class="group-all"><input type="checkbox" data-group-check="'
+    + esc(group.id) + '" aria-label="选择分类 ' + esc(group.name) + '"'
+    + (group.members.length ? "" : " disabled") + '>选择此分类</label>'
+    + groupTitle(group) + '</header>'
+    + (rows ? '<div class="data-grid attendance">' + gridHead(["序号", "内容", "备注", "状态和备注", "勾选"])
+      + rows + '</div>' : '<p class="group-empty">此分类暂无成员</p>')
+    + '</section>';
+}
+
+function renderPlan(plan, roster) {
+  const title = heading(plan.name, {
+    back: "记录",
+    description: roster.name + (plan.note ? "--" + plan.note : "")
+  });
+  const session = '<div class="session-strip surface">'
+    + '<button class="session-date" type="button" ' + action("choose-date", plan.id) + ' aria-label="更改本次记录日期">'
+    + icon("calendar") + '<span><span class="date-label">本次记录日期</span><strong>' + esc(displayDate(view.date)) + '</strong></span></button>'
+    + '<div class="session-actions"><span class="session-total" id="session-total" aria-live="polite"></span>'
+    + textButton("reset-date", "重置当天勾选", "button primary session-reset") + '</div></div>';
+  const sections = groupsForPlan(plan, roster).filter(group => group.id !== unassignedId || group.members.length > 0)
+    .map(group => renderGroup(group, roster)).join("");
+  return title + session + '<div class="groups" id="record-list">' + sections + '</div>'
+    + '<p class="group-empty record-no-match" id="record-no-match" role="status" hidden>未找到匹配的项</p>'
+    + '<footer class="plan-footer">'
+    + textButton("export", "导出", "button primary export-button", "", "export") + '</footer>';
+}
+
+function renderRecords() {
+  const plan = findById(data.plans, view.planId);
+  const roster = plan && findById(data.rosters, plan.rosterId);
+  if (plan && roster && view.date) return renderPlan(plan, roster);
+
+  const header = heading("记录", { add: "new-plan", addLabel: "新建方案" });
+  if (!data.plans.length) return header + emptyState("暂无方案", "record", "new-plan", "新建方案");
+  const rows = ordered(data.plans).map(item => {
+    const bound = findById(data.rosters, item.rosterId);
+    return '<div class="grid-line data-row openable">'
+      + rowLink("choose-date", item.id, "打开方案 " + item.name)
+      + cell(item.number, "number") + cell(item.name, "name") + cell(item.note, "note", "备注")
+      + cell(bound?.name || "待绑定", "secondary", "名单") + dots("plan", item.id, item.name + "的操作") + '</div>';
+  }).join("");
+  return header + '<div class="data-grid plans">' + gridHead(["序号", "内容", "备注", "名单", ""]) + rows + '</div>';
+}
+
+function render() {
+  const pages = { memo: renderMemo, manage: renderManage, records: renderRecords };
+  main.innerHTML = pages[view.tab]();
+  for (const button of nav.querySelectorAll("button")) {
+    if (button.dataset.id === view.tab) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  const recording = Boolean(main.querySelector("#record-list"));
+  recordSearch.hidden = !recording;
+  main.classList.toggle("has-record-search", recording);
+  if (recording) {
+    syncChecks();
+    filterRecording();
+  } else {
+    recordQuery.value = "";
+  }
+}
+
+function go(next) {
+  closeMenu();
+  if (modal.open) closeDialog(false);
+  view = next;
+  render();
+  window.scrollTo(0, 0);
+  main.querySelector("h1")?.focus({ preventScroll: true });
+}
+
+function activePlan() {
+  return findById(data.plans, view.planId);
+}
+
+function activeRoster() {
+  return findById(data.rosters, view.rosterId || activePlan()?.rosterId);
+}
+
+class FormError extends Error {
+  constructor(message, name) {
+    super(message);
+    this.fieldName = name;
+  }
+}
+
+function clearFormError(form) {
+  const error = form.querySelector(".form-error");
+  error.hidden = true;
+  const field = form.querySelector('[aria-invalid="true"]');
+  if (field) {
+    field.removeAttribute("aria-invalid");
+    const descriptions = (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(id => id && id !== error.id);
+    if (descriptions.length) field.setAttribute("aria-describedby", descriptions.join(" "));
+    else field.removeAttribute("aria-describedby");
+  }
+}
+
+function showFormError(form, problem) {
+  const error = form.querySelector(".form-error");
+  error.textContent = problem.message;
+  error.hidden = false;
+  const controls = form.elements.namedItem(problem.fieldName);
+  const target = controls instanceof HTMLElement ? controls : Array.from(controls || []).find(input => !input.disabled);
+  if (!target) return;
+  target.setAttribute("aria-invalid", "true");
+  const description = target.getAttribute("aria-describedby");
+  target.setAttribute("aria-describedby", description ? description + " " + error.id : error.id);
+  target.focus({ preventScroll: true });
+  const field = target.closest("[data-date-parts]") || target;
+  field.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function openDialog(title, content, footer, options = {}) {
+  if (!modal.open) modalOrigin = document.activeElement;
+  modal.classList.toggle("export-dialog", Boolean(options.wide));
+  modal.innerHTML = '<form class="modal-form" novalidate><header class="modal-head">'
+    + '<h2 id="modal-title" class="modal-title" tabindex="-1">' + esc(title) + '</h2>'
+    + iconButton(options.closeAction || "close", "关闭", "close", "", "close") + '</header>'
+    + '<div class="modal-body">' + content + '</div><p id="modal-error" class="form-error" role="alert" hidden></p>'
+    + (footer ? '<footer class="modal-footer">' + footer + '</footer>' : "") + '</form>';
+  const form = modal.querySelector("form");
+  if (options.onCancel) {
+    for (const button of form.querySelectorAll('button[data-action="close"]')) {
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        options.onCancel();
+      });
+    }
+  }
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!options.submit) return;
+    clearFormError(form);
+    try {
+      options.submit(form, event.submitter);
+    } catch (problem) {
+      if (!(problem instanceof FormError)) throw problem;
+      showFormError(form, problem);
+    }
+  });
+  if (!modal.open) modal.showModal();
+  document.body.classList.add("modal-open");
+  modal.querySelector(".modal-title").focus({ preventScroll: true });
+  return form;
+}
+
+function closeDialog(restore = true) {
+  if (modal.open) modal.close();
+  document.body.classList.remove("modal-open");
+  const origin = modalOrigin;
+  modalOrigin = null;
+  if (restore && origin?.isConnected) origin.focus({ preventScroll: true });
+}
+
+modal.addEventListener("cancel", event => {
+  event.preventDefault();
+  modal.querySelector(".modal-head .close")?.click();
+});
+
+function submitFooter(label = "保存", cancel = "close") {
+  return textButton(cancel, "取消")
+    + '<button type="submit" class="button primary">' + esc(label) + '</button>';
+}
+
+function finishEdit() {
+  closeDialog(false);
+  render();
+}
+
+const requiredMark = '<span class="required-mark"><span aria-hidden="true">*</span> 必填</span>';
+
+function field(label, content, required = false) {
+  return '<label class="field"><span class="field-label">' + esc(label)
+    + (required ? requiredMark : "")
+    + '</span>' + content + '</label>';
+}
+
+function textField(name, label, value = "", { required = false, numeric = false, multiline = false, memo = false, descriptionId = "" } = {}) {
+  const attrs = ' name="' + esc(name) + '"' + (required ? " required" : "")
+    + (descriptionId ? ' aria-describedby="' + esc(descriptionId) + '"' : "");
+  const control = multiline
+    ? '<textarea' + attrs + (memo ? ' class="memo-body"' : "") + '>' + esc(value) + '</textarea>'
+    : '<input type="text"' + attrs + ' value="' + esc(value) + '"'
+      + (numeric ? ' inputmode="numeric" pattern="[0-9]*" autocomplete="off"' : "") + '>';
+  return field(label, control, required);
+}
+
+function selectField(name, label, options, selected = "", required = false) {
+  const markup = options.map(option => '<option value="' + esc(option.id) + '"'
+    + (option.id === selected ? " selected" : "") + '>' + esc(option.name) + '</option>').join("");
+  return field(label, '<select name="' + esc(name) + '"' + (required ? " required" : "") + '>' + markup + '</select>', required);
+}
+
+function valueOf(form, name) {
+  return String(new FormData(form).get(name) || "").trim();
+}
+
+function requiredValue(form, name, message) {
+  const value = valueOf(form, name);
+  if (!value) throw new FormError(message, name);
+  return value;
+}
+
+const maxEntityNumber = 200;
+const maxContentLength = 15;
+const contentCountId = "entity-content-count";
+const contentSegmenter = typeof Intl.Segmenter === "function"
+  ? new Intl.Segmenter("zh-CN", { granularity: "grapheme" }) : null;
+
+function contentLength(value) {
+  const text = value.trim();
+  const characters = contentSegmenter ? contentSegmenter.segment(text) : text;
+  let length = 0;
+  for (const character of characters) {
+    const visible = contentSegmenter ? character.segment : character;
+    length += /^[\u0020-\u007e]$/.test(visible) ? 0.5 : 1;
+  }
+  return length;
+}
+
+function contentCountText(length) {
+  return length + " / " + maxContentLength + " 字";
+}
+
+function entityFields(item = {}, includeNote = true) {
+  const length = contentLength(item.name ?? "");
+  return textField("number", "序号", item.number, { required: true, numeric: true })
+    + '<div class="field entity-content">'
+    + textField("name", "内容", item.name, { required: true, descriptionId: contentCountId })
+    + '<p id="' + contentCountId + '" class="field-help content-count"'
+    + (length > maxContentLength ? " data-over-limit" : "") + '>' + contentCountText(length) + '</p></div>'
+    + (includeNote ? textField("note", "备注", item.note, { multiline: true }) : "");
+}
+
+function readEntity(form, peers, id, includeNote = true) {
+  const raw = valueOf(form, "number");
+  const number = raw.replace(/^0+/, "");
+  if (!/^\d+$/.test(raw) || !number || Number(number) > maxEntityNumber) {
+    throw new FormError("请输入 1–" + maxEntityNumber + " 的整数。", "number");
+  }
+  if (peers.some(item => item.id !== id && item.number === number)) {
+    throw new FormError("此序号已存在，请改用其他序号。", "number");
+  }
+  const name = requiredValue(form, "name", "请输入内容。");
+  if (contentLength(name) > maxContentLength) {
+    throw new FormError("内容最多填写 " + maxContentLength + " 字，半角字符按半字计算。", "name");
+  }
+  return includeNote ? { number, name, note: valueOf(form, "note") } : { number, name };
+}
+
+function editMemo(id) {
+  const memo = findById(data.memos, id);
+  openDialog(memo ? "修改备忘录" : "新建备忘录",
+    '<div class="fields">' + textField("title", "标题", memo?.title, { required: true })
+    + textField("body", "内容", memo?.body, { multiline: true, memo: true }) + '</div>', submitFooter(), {
+      submit(form) {
+        const title = requiredValue(form, "title", "请输入标题。");
+        const body = valueOf(form, "body");
+        save(next => {
+          if (memo) Object.assign(findById(next.memos, memo.id), { title, body });
+          else next.memos.unshift({ id: uid(), title, body });
+        });
+        finishEdit();
+      }
+    });
+}
+
+function openMemo(id) {
+  const memo = findById(data.memos, id);
+  if (!memo) return;
+  openDialog(memo.title, memo.body ? '<p class="memo-full">' + esc(memo.body) + '</p>' : '<p class="modal-description">暂无内容</p>',
+    textButton("edit-memo", "修改", "plain-button to-left", memo.id, "edit") + textButton("close", "关闭"));
+}
+
+function editRoster(id) {
+  const roster = findById(data.rosters, id);
+  openDialog(roster ? "修改名单" : "新建名单", '<div class="fields">' + entityFields(roster) + '</div>', submitFooter(), {
+    submit(form) {
+      const properties = readEntity(form, data.rosters, roster?.id);
+      save(next => {
+        if (roster) Object.assign(findById(next.rosters, roster.id), properties);
+        else next.rosters.push({ id: uid(), ...properties, presets: [], members: [] });
+      });
+      finishEdit();
+    }
+  });
+}
+
+function dateField(name, label, required = false) {
+  const requiredAttribute = required ? " required" : "";
+  const marker = required ? requiredMark : '<span class="optional-mark">可选</span>';
+  return '<fieldset class="field" data-date-parts="' + esc(name) + '"><legend>' + esc(label)
+    + marker + '</legend>'
+    + '<div class="date-parts">'
+    + '<select name="' + esc(name) + '-year" aria-label="' + esc(label + "年份") + '"' + requiredAttribute + '></select>'
+    + '<select name="' + esc(name) + '-month" aria-label="' + esc(label + "月份") + '"' + requiredAttribute + '></select>'
+    + '<select name="' + esc(name) + '-day" aria-label="' + esc(label + "日期") + '"' + requiredAttribute + '></select>'
+    + '</div></fieldset>';
+}
+
+function fillSelect(select, first, last, chosen, placeholder, suffix) {
+  select.replaceChildren(new Option(placeholder, ""));
+  for (let number = first; number <= last; number++) select.add(new Option(number + suffix, String(number)));
+  select.value = Array.from(select.options).some(option => option.value === chosen) ? chosen : "";
+  select.disabled = first > last;
+}
+
+function setupDateParts(fieldset, initial) {
+  const [yearSelect, monthSelect, daySelect] = fieldset.querySelectorAll("select");
+  const [minYear, minMonth, minDay] = earliestDate.split("-").map(Number);
+  const [maxYear, maxMonth, maxDay] = latestDate.split("-").map(Number);
+  fillSelect(yearSelect, minYear, maxYear, "", "年份", "年");
+
+  function refreshDays(selected) {
+    const yr = Number(yearSelect.value);
+    const mo = Number(monthSelect.value);
+    const first = yr === minYear && mo === minMonth ? minDay : 1;
+    const end = yr === maxYear && mo === maxMonth ? maxDay : new Date(yr, mo, 0).getDate();
+    fillSelect(daySelect, first, yr && mo ? end : 0, selected || "", "日", "日");
+  }
+
+  function refreshMonths(selected, selectedDay) {
+    const yr = Number(yearSelect.value);
+    const first = yr === minYear ? minMonth : 1;
+    const end = !yr ? 0 : yr === maxYear ? maxMonth : 12;
+    fillSelect(monthSelect, first, end, selected || "", "月份", "月");
+    refreshDays(selectedDay);
+  }
+
+  function selectDate(date) {
+    const [year, month, day] = date ? date.split("-").map(part => String(Number(part))) : ["", "", ""];
+    yearSelect.value = year;
+    refreshMonths(month, day);
+  }
+
+  selectDate(initial);
+  yearSelect.addEventListener("change", () => refreshMonths(monthSelect.value, daySelect.value));
+  monthSelect.addEventListener("change", () => refreshDays(daySelect.value));
+  return selectDate;
+}
+
+function isCalendarDate(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const [year, month, day] = date.split("-").map(Number);
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(year, month, 0).getDate();
+}
+
+function isSelectableDate(date) {
+  return date >= earliestDate && date <= latestDate && isCalendarDate(date);
+}
+
+function readDateParts(form, name, label, paired = false) {
+  const year = valueOf(form, name + "-year");
+  if (!year) {
+    const message = paired ? "请补填" + label + "。起止日期需要一起填写。" : "请选择" + label + "。";
+    throw new FormError(message, name + "-year");
+  }
+  const month = valueOf(form, name + "-month");
+  const day = valueOf(form, name + "-day");
+  if (!month || !day) throw new FormError("请选择完整的" + label + "。", name + (!month ? "-month" : "-day"));
+  const date = [year, month.padStart(2, "0"), day.padStart(2, "0")].join("-");
+  if (!isSelectableDate(date)) throw new FormError("请选择范围内的" + label + "。", name + "-year");
+  return date;
+}
+
+function readStatusDates(form) {
+  if (!valueOf(form, "start-year") && !valueOf(form, "end-year")) return { from: "", to: "" };
+  const from = readDateParts(form, "start", "开始日期", true);
+  const to = readDateParts(form, "end", "截止日期", true);
+  if (from > to) throw new FormError("截止日期需在开始日期当天或之后。", "end-year");
+  return { from, to };
+}
+
+function statusPicker(roster, presetId) {
+  const options = [{ id: "", name: "无" }, ...roster.presets.map(preset => {
+    const color = palette.find(item => item.key === preset.color);
+    return { ...preset, name: color ? preset.name + "（" + color.name + "）" : preset.name };
+  })];
+  const selected = findById(options, presetId) || options[0];
+  const choices = options.map(option => '<button type="button" class="status-option" data-status-id="' + esc(option.id)
+    + '" aria-pressed="' + (option.id === selected.id) + '"' + colorAttribute(option) + '><span>' + esc(option.name)
+    + '</span>' + icon("check") + '</button>').join("");
+  return '<div class="field status-field"><span class="field-label" id="member-status-label">状态</span><details class="status-picker">'
+    + '<summary class="status-trigger" aria-labelledby="member-status-label member-status-value"' + colorAttribute(selected)
+    + '><span id="member-status-value">' + esc(selected.name) + '</span>' + icon("chevron") + '</summary>'
+    + '<div class="status-options" role="group" aria-labelledby="member-status-label">' + choices + '</div></details>'
+    + '<input type="hidden" name="preset" value="' + esc(selected.id) + '"></div>';
+}
+
+function setupStatusPicker(form) {
+  const picker = form.querySelector(".status-picker");
+  const trigger = picker.querySelector("summary");
+  const displayedValue = trigger.querySelector("span");
+  const choices = [...picker.querySelectorAll(".status-option")];
+  const preset = form.elements.namedItem("preset");
+  const stateFields = form.querySelector("[data-state-fields]");
+
+  function closePicker() {
+    picker.open = false;
+    trigger.focus({ preventScroll: true });
+  }
+
+  picker.addEventListener("click", event => {
+    const choice = event.target.closest(".status-option");
+    if (!choice) return;
+    preset.value = choice.dataset.statusId;
+    stateFields.hidden = !preset.value;
+    displayedValue.textContent = choice.querySelector("span").textContent;
+    if (choice.dataset.color) trigger.dataset.color = choice.dataset.color;
+    else trigger.removeAttribute("data-color");
+    for (const option of choices) option.setAttribute("aria-pressed", String(option === choice));
+    closePicker();
+  });
+
+  picker.addEventListener("toggle", () => {
+    if (picker.open) picker.closest(".status-field").scrollIntoView({ block: "start", inline: "nearest" });
+  });
+
+  picker.addEventListener("keydown", event => {
+    if (!picker.open) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closePicker();
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const index = choices.indexOf(event.target);
+      const offset = event.key === "ArrowDown" ? 1 : -1;
+      const next = index < 0 ? picker.querySelector('[aria-pressed="true"]')
+        : choices[(index + offset + choices.length) % choices.length];
+      next.focus();
+    }
+  });
+
+  form.addEventListener("click", event => {
+    if (picker.open && !picker.contains(event.target)) picker.open = false;
+  });
+}
+
+function editMember(id) {
+  const roster = activeRoster();
+  if (!roster) return;
+  const member = findById(roster.members, id);
+  const status = member && getStatus(member, roster);
+  const statusFields = member
+    ? statusPicker(roster, status?.presetId || "")
+      + '<div class="state-fields" data-state-fields' + (status ? "" : " hidden") + '>'
+      + textField("stateNote", "状态备注", status?.note, { multiline: true })
+      + dateField("start", "开始日期") + dateField("end", "截止日期")
+      + '<p class="field-help">从开始日期的0点 至 截止日期的24点均生效。</p></div>'
+      + (roster.presets.length ? "" : '<p class="field-help">在当前名单的设置中添加预设状态。</p>')
+    : "";
+  const form = openDialog(member ? "修改" : "添加一项",
+    '<div class="fields">' + entityFields(member) + statusFields + '</div>', submitFooter(), {
+      submit(current) {
+        const properties = readEntity(current, roster.members, member?.id);
+        const presetId = valueOf(current, "preset");
+        const nextStatus = presetId
+          ? { presetId, note: valueOf(current, "stateNote"), ...readStatusDates(current) }
+          : null;
+        save(next => {
+          const members = findById(next.rosters, roster.id).members;
+          if (member) Object.assign(findById(members, member.id), properties, { status: nextStatus });
+          else members.push({ id: uid(), ...properties, status: null });
+        });
+        finishEdit();
+      }
+    });
+  if (member) {
+    setupDateParts(form.querySelector('[data-date-parts="start"]'), status?.from);
+    setupDateParts(form.querySelector('[data-date-parts="end"]'), status?.to);
+    setupStatusPicker(form);
+  }
+}
+
+function showPresets() {
+  const roster = activeRoster();
+  if (!roster) return;
+  const entries = roster.presets.map(preset => (
+    '<div class="preset-row"' + colorAttribute(preset) + '>'
+    + '<span class="name">' + esc(preset.name) + '</span>'
+    + iconButton("edit-preset", "修改 " + preset.name, "edit", preset.id)
+    + iconButton("delete-preset", "删除 " + preset.name, "delete", preset.id) + '</div>'
+  )).join("");
+  openDialog("预设状态",
+    (entries ? '<div class="presets-list">' + entries + '</div>' : '<p class="modal-description">暂无自定义状态。</p>')
+    + '<p class="preset-count">已设置 ' + roster.presets.length + ' / ' + palette.length + ' · 默认状态为「无」</p>',
+    (roster.presets.length < palette.length ? textButton("new-preset", "新增状态", "button primary") : "") + textButton("close", "完成"));
+}
+
+function editPreset(id) {
+  const roster = activeRoster();
+  if (!roster) return;
+  const preset = findById(roster.presets, id);
+  if (!preset && roster.presets.length >= palette.length) return;
+  const colorOptions = palette.map(color => {
+    const usedBy = roster.presets.find(item => item.id !== id && item.color === color.key);
+    return '<label class="color-option"' + colorAttribute({ color: color.key }) + '><input type="radio" name="color" required value="'
+      + color.key + '"' + (preset?.color === color.key ? " checked" : "") + (usedBy ? " disabled" : "")
+      + '><span>' + color.name + (usedBy ? '<small class="color-usage">已用于 ' + esc(usedBy.name) + '</small>' : "") + '</span></label>';
+  }).join("");
+  openDialog(preset ? "修改状态" : "新增状态",
+    '<div class="fields">' + textField("name", "状态名称", preset?.name, { required: true })
+    + '<p class="field-help">最多 6 个汉字或 10 个字母。混用时按比例计算。</p>'
+    + '<fieldset class="field"><legend>颜色' + requiredMark + '</legend>'
+    + '<div class="palette">' + colorOptions + '</div></fieldset></div>', submitFooter("保存", "presets"), {
+      closeAction: "presets",
+      submit(form) {
+        const name = requiredValue(form, "name", "请输入状态名称。");
+        if (name === "无" && preset?.name !== name) throw new FormError("「无」是默认状态，请使用其他名称。", "name");
+        const length = Array.from(name).reduce((sum, char) => sum + (/\p{Script=Han}/u.test(char) ? 5 : 3), 0);
+        if (length > 30) throw new FormError("状态名称最多 6 个汉字或 10 个字母。", "name");
+        const color = valueOf(form, "color");
+        if (!palette.some(item => item.key === color) || roster.presets.some(item => item.id !== id && item.color === color)) {
+          throw new FormError("请选择一个尚未使用的颜色。", "color");
+        }
+        save(next => {
+          const presets = findById(next.rosters, roster.id).presets;
+          if (preset) Object.assign(findById(presets, preset.id), { name, color });
+          else presets.push({ id: uid(), name, color });
+        });
+        render();
+        showPresets();
+      }
+    });
+}
+
+function removeMemberReferences(plan, id) {
+  for (const group of plan.groups) group.memberIds = group.memberIds.filter(memberId => memberId !== id);
+  for (const [date, memberIds] of Object.entries(plan.checksByDate)) {
+    const remaining = memberIds.filter(memberId => memberId !== id);
+    if (remaining.length) plan.checksByDate[date] = remaining;
+    else delete plan.checksByDate[date];
+  }
+  if (Array.isArray(plan.checkDateOrder)) {
+    plan.checkDateOrder = plan.checkDateOrder.filter(date => plan.checksByDate[date]?.length);
+  }
+}
+
+function detachRoster(plan, rosterId = null) {
+  plan.rosterId = rosterId;
+  for (const group of plan.groups) group.memberIds = [];
+  plan.checksByDate = {};
+  plan.checkDateOrder = [];
+}
+
+function confirmDeletion(item, detail, onDelete, cancel = "close") {
+  const onCancel = typeof cancel === "function" ? cancel : undefined;
+  const closeAction = onCancel ? "close" : cancel;
+  openDialog("是否确认删除？",
+    '<p class="modal-description">删除「' + esc(item.title || item.name) + '」。' + esc(detail) + '</p>',
+    textButton(closeAction, "取消") + '<button type="submit" class="button danger">确认删除</button>', {
+      closeAction, onCancel,
+      submit: onDelete
+    });
+}
+
+function deleteMemo(id) {
+  const memo = findById(data.memos, id);
+  if (!memo) return;
+  confirmDeletion(memo, "", () => {
+    save(next => { next.memos = next.memos.filter(item => item.id !== id); });
+    finishEdit();
+  });
+}
+
+function deleteRoster(id) {
+  const roster = findById(data.rosters, id);
+  if (!roster) return;
+  const used = data.plans.some(plan => plan.rosterId === id);
+  confirmDeletion(roster, used ? "关联方案会保留分类，但需要重新绑定名单。该名单成员的勾选将被清除。" : "", () => {
+    save(next => {
+      next.rosters = next.rosters.filter(item => item.id !== id);
+      for (const plan of next.plans) if (plan.rosterId === id) detachRoster(plan);
+    });
+    finishEdit();
+  });
+}
+
+function deleteMember(id) {
+  const roster = activeRoster();
+  const member = roster && findById(roster.members, id);
+  if (!member) return;
+  confirmDeletion(member, "", () => {
+    save(next => {
+      const target = findById(next.rosters, roster.id);
+      target.members = target.members.filter(item => item.id !== id);
+      for (const plan of next.plans) if (plan.rosterId === roster.id) removeMemberReferences(plan, id);
+    });
+    finishEdit();
+  });
+}
+
+function deletePreset(id) {
+  const roster = activeRoster();
+  const preset = roster && findById(roster.presets, id);
+  if (!preset) return;
+  const inUse = roster.members.some(member => member.status?.presetId === id);
+  confirmDeletion(preset, inUse ? "使用这个状态的成员将恢复为「无」。" : "", () => {
+    save(next => {
+      const target = findById(next.rosters, roster.id);
+      target.presets = target.presets.filter(item => item.id !== id);
+      for (const member of target.members) if (member.status?.presetId === id) member.status = null;
+    });
+    render();
+    showPresets();
+  }, "presets");
+}
+
+function renderPlanGroupFields(roster, groups) {
+  const title = '<span class="field-label">分类<span class="optional-mark">可选</span></span>';
+  if (!roster) return title + '<p class="field-help">选择名单后可设置分类。</p>';
+
+  const categories = groupsForPlan({ groups }, roster);
+  const unassigned = categories.pop();
+  const rows = categories.map(group => '<div class="plan-group-row"><div class="plan-group-label"><strong>'
+    + esc("(" + group.number + ") " + group.name) + '</strong><small>' + group.members.length + ' 项</small></div>'
+    + '<div class="plan-group-actions">' + iconButton("draft-edit-group", "修改 " + group.name, "edit", group.id)
+    + iconButton("draft-delete-group", "删除 " + group.name, "delete", group.id) + '</div></div>').join("");
+  return '<div class="plan-group-heading">' + title + textButton("draft-new-group", "新建分类", "button", "", "plus")
+    + '</div>' + rows + '<p class="field-help">未分类 ' + unassigned.members.length + ' 项</p>';
+}
+
+function editPlan(id) {
+  const plan = findById(data.plans, id);
+  if (!data.rosters.length) {
+    openDialog("请选择名单", '<p class="modal-description">先在「管理」新建一份名单，再绑定到点名方案。</p>',
+      textButton("close", "取消") + textButton("tab", "去管理", "button primary", "manage"));
+    return;
+  }
+  const rosters = [{ id: "", name: "请选择名单" }, ...ordered(data.rosters).map(roster => ({
+    id: roster.id, name: "(" + roster.number + ") " + roster.name
+  }))];
+  const fields = { number: plan?.number, name: plan?.name, note: plan?.note, rosterId: plan?.rosterId || "" };
+  const initialGroups = (plan?.groups || []).map(group => ({ ...group, memberIds: [...group.memberIds] }));
+  const groupsByRoster = new Map([[fields.rosterId, initialGroups]]);
+  const editors = {
+    "draft-new-group": editGroup,
+    "draft-edit-group": editGroup,
+    "draft-delete-group": deleteGroup
+  };
+  let editorScroll = 0;
+
+  function selectRoster(rosterId) {
+    if (!groupsByRoster.has(rosterId)) {
+      const groups = groupsByRoster.get(fields.rosterId);
+      groupsByRoster.set(rosterId, groups.map(group => ({ ...group, memberIds: [] })));
+    }
+    fields.rosterId = rosterId;
+  }
+
+  function showGroupEditor(actionName, groupId) {
+    const roster = findById(data.rosters, fields.rosterId);
+    if (!roster) return;
+    editors[actionName]({ groups: groupsByRoster.get(fields.rosterId), roster, id: groupId,
+      onSave: showPlanEditor, onCancel: showPlanEditor });
+  }
+
+  function showPlanEditor() {
+    const form = openDialog(plan ? "修改方案" : "新建方案",
+      '<div class="fields">' + entityFields(fields) + selectField("roster", "名单", rosters, fields.rosterId, true)
+      + '<p class="inline-alert" data-roster-change hidden>更换名单后，保存方案会清空原名单的勾选。</p>'
+      + '<section class="field" aria-label="分类" data-plan-groups></section></div>', submitFooter(), {
+        submit(current) {
+          const properties = readEntity(current, data.plans, plan?.id);
+          const rosterId = valueOf(current, "roster");
+          if (!findById(data.rosters, rosterId)) throw new FormError("请选择要绑定的名单。", "roster");
+          selectRoster(rosterId);
+          const groups = groupsByRoster.get(rosterId);
+          save(next => {
+            if (plan) {
+              const target = findById(next.plans, plan.id);
+              if (target.rosterId !== rosterId) detachRoster(target, rosterId);
+              Object.assign(target, properties, { groups });
+            } else {
+              next.plans.push({ id: uid(), ...properties, rosterId, groups, checksByDate: {}, checkDateOrder: [] });
+            }
+          });
+          finishEdit();
+        }
+      });
+    const select = form.elements.namedItem("roster");
+    const groupSection = form.querySelector("[data-plan-groups]");
+
+    function renderGroupFields() {
+      const roster = findById(data.rosters, fields.rosterId);
+      groupSection.innerHTML = renderPlanGroupFields(roster, groupsByRoster.get(fields.rosterId));
+      form.querySelector("[data-roster-change]").hidden = !plan?.rosterId || !roster || roster.id === plan.rosterId;
+    }
+
+    renderGroupFields();
+    const body = form.querySelector(".modal-body");
+    body.scrollTop = editorScroll;
+    select.addEventListener("change", () => {
+      selectRoster(select.value);
+      renderGroupFields();
+      groupSection.querySelector(".plan-group-heading")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    groupSection.addEventListener("click", event => {
+      const button = event.target.closest('button[data-action^="draft-"]');
+      if (!button) return;
+      for (const name of ["number", "name", "note"]) fields[name] = form.elements.namedItem(name).value;
+      editorScroll = body.scrollTop;
+      showGroupEditor(button.dataset.action, button.dataset.id);
+    });
+  }
+
+  showPlanEditor();
+}
+
+function deletePlan(id) {
+  const plan = findById(data.plans, id);
+  if (!plan) return;
+  confirmDeletion(plan, "此方案的分类和勾选也会删除。", () => {
+    save(next => { next.plans = next.plans.filter(item => item.id !== id); });
+    finishEdit();
+  });
+}
+
+function checkDatesByRecency(plan) {
+  const dates = Object.keys(plan.checksByDate).filter(date => isSelectableDate(date) && plan.checksByDate[date].length);
+  const available = new Set(dates);
+  const recorded = Array.isArray(plan.checkDateOrder) ? plan.checkDateOrder.filter(date => available.has(date)) : [];
+  return [...new Set([...recorded, ...dates.sort().reverse()])];
+}
+
+function chooseDate(id) {
+  const plan = findById(data.plans, id);
+  if (!plan) return;
+  if (!findById(data.rosters, plan.rosterId)) {
+    editPlan(id);
+    return;
+  }
+  const currentDate = view.planId === id ? view.date : "";
+  const recentDates = checkDatesByRecency(plan).slice(0, 3);
+  const recentOptions = recentDates.map(date => '<button type="button" class="button" ' + action("set-date", date)
+    + '><span>' + esc(displayDate(date)) + '</span><span class="option-count">'
+    + plan.checksByDate[date].length + ' 项已勾选</span></button>').join("");
+  const todayButton = isSelectableDate(localDate()) ? textButton("today", "使用今天", "button primary to-left") : "";
+  const form = openDialog("选择记录日期",
+    '<div class="fields"><p class="modal-description">' + esc(plan.name) + '</p>'
+    + dateField("date", "记录日期", true)
+    + (recentOptions ? '<div class="recent-dates"><p class="field-label">最近有勾选的日期</p>' + recentOptions + '</div>' : "")
+    + '</div>',
+    todayButton + submitFooter("确认日期"), {
+      submit(current) {
+        const date = readDateParts(current, "date", "记录日期");
+        go({ tab: "records", planId: plan.id, date });
+      }
+    });
+  const setDate = setupDateParts(form.querySelector('[data-date-parts="date"]'), currentDate);
+  form.addEventListener("click", event => {
+    const shortcut = event.target.closest('[data-action="set-date"], [data-action="today"]');
+    if (!shortcut) return;
+    const date = shortcut.dataset.action === "today" ? localDate() : shortcut.dataset.id;
+    if (!isSelectableDate(date)) {
+      shortcut.hidden = true;
+      return;
+    }
+    setDate(date);
+    clearFormError(form);
+  });
+}
+
+function searchText(text) {
+  return text.normalize("NFKC").toLowerCase();
+}
+
+function memberSearchField(attributes) {
+  const label = "搜索某一项";
+  return '<div class="field member-search">' + icon("search")
+    + '<input type="search" ' + attributes + ' placeholder="' + label + '" aria-label="' + label
+    + '" autocomplete="off" enterkeyhint="search"></div>';
+}
+
+function filterRecording() {
+  const query = searchText(recordQuery.value.trim());
+  let found = false;
+  for (const group of main.querySelectorAll("#record-list .group")) {
+    let matches = false;
+    for (const row of group.querySelectorAll("[data-record-match]")) {
+      row.hidden = !row.dataset.recordMatch.includes(query);
+      if (!row.hidden) matches = true;
+    }
+    group.hidden = Boolean(query) && !matches;
+    if (matches) found = true;
+  }
+  main.querySelector("#record-no-match").hidden = !query || found;
+}
+
+function pickMembers(members, selected, otherGroups, allowTransfer) {
+  if (!members.length) return '<p class="group-empty">暂无可选成员</p>';
+  const options = members.map(member => {
+    const other = otherGroups.get(member.id);
+    const locked = Boolean(other && !allowTransfer);
+    const assignment = other ? '已归入「' + esc(other) + '」' + (locked ? "" : "，勾选后移入本分类") : "";
+    return '<label class="pick-item' + (locked ? " unavailable" : "") + '" data-pick-option="'
+      + esc(searchText(member.number + " " + member.name)) + '"><input type="checkbox" name="member" value="'
+      + esc(member.id) + '"' + (selected.has(member.id) ? " checked" : "") + (locked ? " disabled" : "") + '>'
+      + cell(member.number, "number") + '<span class="pick-label">' + esc(member.name)
+      + (assignment ? '<small>' + assignment + '</small>' : "") + '</span></label>';
+  }).join("");
+  return '<div class="member-picker">'
+    + memberSearchField("data-member-search")
+    + '<p class="field-help" data-pick-count role="status">已选 ' + selected.size + ' 项</p>'
+    + '<div class="pick-list">' + options + '<p class="group-empty" data-no-results hidden>未找到匹配的成员</p></div></div>';
+}
+
+function moveToGroup(groups, memberIds, destinationId) {
+  const moved = new Set(memberIds);
+  for (const group of groups) {
+    group.memberIds = group.memberIds.filter(memberId => !moved.has(memberId));
+    if (group.id === destinationId) group.memberIds.push(...moved);
+  }
+}
+
+function editGroup({ groups, roster, id, onSave, onCancel }) {
+  const group = findById(groups, id);
+  const otherGroups = new Map();
+  for (const sibling of groups) {
+    if (sibling.id !== id) for (const memberId of sibling.memberIds) otherGroups.set(memberId, sibling.name);
+  }
+  openDialog(group ? "修改分类" : "新建分类",
+    '<div class="fields">' + entityFields(group, false)
+    + pickMembers(ordered(roster.members), new Set(group?.memberIds || []), otherGroups, Boolean(group)) + '</div>',
+    submitFooter("保存分类"), {
+      onCancel,
+      submit(form) {
+        const properties = readEntity(form, groups, group?.id, false);
+        const memberIds = new FormData(form).getAll("member");
+        const target = group || { id: uid() };
+        Object.assign(target, properties, { memberIds: [] });
+        if (!group) groups.push(target);
+        moveToGroup(groups, memberIds, target.id);
+        onSave();
+      }
+    });
+}
+
+function deleteGroup({ groups, id, onSave, onCancel }) {
+  const index = groups.findIndex(group => group.id === id);
+  if (index < 0) return;
+  confirmDeletion(groups[index], "该分类下的成员会移至「未分类」。", () => {
+    groups.splice(index, 1);
+    onSave();
+  }, onCancel);
+}
+
+function checkedMembers(plan) {
+  return new Set(plan.checksByDate[view.date] || []);
+}
+
+function syncChecks() {
+  const plan = activePlan();
+  const roster = activeRoster();
+  if (!plan || !roster) return;
+  const checked = checkedMembers(plan);
+  for (const group of main.querySelectorAll(".group")) {
+    const members = [...group.querySelectorAll("[data-member-check]")];
+    let total = 0;
+    for (const member of members) {
+      member.checked = checked.has(member.dataset.memberCheck);
+      if (member.checked) total++;
+    }
+    const all = group.querySelector("[data-group-check]");
+    all.checked = members.length > 0 && total === members.length;
+    all.indeterminate = total > 0 && total < members.length;
+  }
+  const total = main.querySelector("#session-total");
+  if (total) total.textContent = checked.size + " / " + roster.members.length + " 已勾选";
+  const reset = main.querySelector('[data-action="reset-date"]');
+  if (reset) reset.disabled = checked.size === 0;
+}
+
+function changeChecks(ids, enabled) {
+  const plan = activePlan();
+  if (!plan || !view.date) return;
+  const date = view.date;
+  const checked = checkedMembers(plan);
+  const previousCount = checked.size;
+  for (const id of ids) {
+    if (enabled) checked.add(id);
+    else checked.delete(id);
+  }
+  if (checked.size === previousCount) return;
+  save(next => {
+    const target = findById(next.plans, plan.id);
+    const order = checkDatesByRecency(target).filter(previous => previous !== date);
+    if (checked.size) {
+      target.checksByDate[date] = [...checked];
+      order.unshift(date);
+    } else {
+      delete target.checksByDate[date];
+    }
+    target.checkDateOrder = order;
+  });
+  syncChecks();
+}
+
+function resetDate() {
+  const plan = activePlan();
+  if (plan && view.date) changeChecks([...checkedMembers(plan)], false);
+}
+
+function chooseExport() {
+  const plan = activePlan();
+  const roster = activeRoster();
+  if (!plan || !roster) return;
+  const count = checkedMembers(plan).size;
+  openDialog("导出",
+    '<div class="export-options">'
+    + '<button type="button" class="button" ' + action("export-unchecked") + '>导出当前未勾选的<span class="option-count">'
+    + (roster.members.length - count) + ' 项</span></button>'
+    + '<button type="button" class="button" ' + action("export-checked") + '>导出当前已勾选的<span class="option-count">'
+    + count + ' 项</span></button></div>',
+    textButton("close", "取消"));
+}
+
+function renderExportGroups(groups, roster, date) {
+  const sections = groups.map(group => {
+    const rows = group.members.map(member => {
+      const status = getStatus(member, roster, date);
+      return '<div class="grid-line export-row"' + colorAttribute(status?.preset) + '>'
+        + cell(member.number, "number") + cell(member.name, "name")
+        + '<span class="cell">' + statusContent(status) + '</span></div>';
+    }).join("");
+    return '<section class="surface group" data-group-id="' + esc(group.id) + '"><header class="group-top">'
+      + groupTitle(group) + '</header><div class="export-grid">'
+      + gridHead(["序号", "内容", "状态和备注"]) + rows + '</div></section>';
+  }).join("");
+  return '<div class="groups export-groups">' + sections + '</div>';
+}
+
+function showExport(showChecked) {
+  const plan = activePlan();
+  const roster = activeRoster();
+  if (!plan || !roster) return;
+  const checked = checkedMembers(plan);
+  const reportDate = localDate();
+  const groups = groupsForPlan(plan, roster).map(group => ({
+    ...group, members: group.members.filter(member => checked.has(member.id) === showChecked)
+  })).filter(group => group.members.length > 0);
+  const count = groups.reduce((sum, group) => sum + group.members.length, 0);
+  const label = showChecked ? "已勾选" : "未勾选";
+  const meta = '<div class="export-meta"><strong>' + esc(plan.name) + ' · 共 ' + count + ' 个' + label + '的</strong>'
+    + '<span>记录日期　' + esc(displayDate(view.date)) + '</span>'
+    + (view.date === reportDate ? "" : '<span>导出日期　' + esc(displayDate(reportDate)) + '</span>') + '</div>';
+  const contents = groups.length ? renderExportGroups(groups, roster, view.date)
+    : '<p class="export-empty">此日期暂无' + label + '的项</p>';
+  openDialog(label + "清单", meta + contents,
+    textButton("export", "返回导出选项", "plain-button to-left") + textButton("close", "完成"), { wide: true });
+}
+
+function menuOption(name, id, label, symbol, destructive = false) {
+  return '<button type="button" class="menu-option' + (destructive ? " destructive" : "") + '" '
+    + action(name, id) + '>' + icon(symbol) + esc(label) + '</button>';
+}
+
+function openMenu(trigger) {
+  if (menuAnchor === trigger) {
+    closeMenu(true);
+    return;
+  }
+  closeMenu();
+  const { kind, id } = trigger.dataset;
+  let options = menuOption("restore-backup", "", "从备份恢复", "restore");
+  if (kind !== "backup") {
+    options = menuOption("edit-" + kind, id, "修改", "edit");
+    if (kind === "memo") {
+      const index = data.memos.findIndex(memo => memo.id === id);
+      if (index > 0) options += menuOption("memo-up", id, "上移", "up");
+      if (index < data.memos.length - 1) options += menuOption("memo-down", id, "下移", "down");
+    }
+    options += menuOption("delete-" + kind, id, "删除", "delete", true);
+  }
+  menu.setAttribute("aria-label", kind === "backup" ? "备份选项" : "条目操作");
+  menu.innerHTML = options;
+  menu.hidden = false;
+  menuAnchor = trigger;
+  trigger.setAttribute("aria-expanded", "true");
+  const rect = trigger.getBoundingClientRect();
+  const bottomNav = nav.getBoundingClientRect().top;
+  const top = rect.bottom + menu.offsetHeight + 4 < bottomNav
+    ? rect.bottom + 4 : Math.max(6, rect.top - menu.offsetHeight - 4);
+  menu.style.left = Math.max(6, Math.min(rect.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 6)) + "px";
+  menu.style.top = top + "px";
+  menu.querySelector("button").focus({ preventScroll: true });
+}
+
+function closeMenu(restore = false) {
+  if (!menuAnchor) return;
+  menuAnchor.setAttribute("aria-expanded", "false");
+  if (restore && menuAnchor.isConnected) menuAnchor.focus({ preventScroll: true });
+  menuAnchor = null;
+  menu.hidden = true;
+}
+
+function reorderMemo(id, delta) {
+  const index = data.memos.findIndex(memo => memo.id === id);
+  const destination = index + delta;
+  if (index < 0 || destination < 0 || destination >= data.memos.length) return;
+  save(next => {
+    const [memo] = next.memos.splice(index, 1);
+    next.memos.splice(destination, 0, memo);
+  });
+  render();
+  main.querySelector('[data-action="menu"][data-id="' + CSS.escape(id) + '"]')?.focus({ preventScroll: true });
+}
+
+function beginDrag(card, x, y, touchId) {
+  if (!card || data.memos.length < 2 || drag) return;
+  drag = { card, list: card.parentElement, x, y, lastY: y, touchId, active: false, frame: 0 };
+  drag.timer = setTimeout(activateDrag, 380);
+}
+
+function activateDrag() {
+  if (!drag || !drag.card.isConnected) return;
+  closeMenu();
+  const rect = drag.card.getBoundingClientRect();
+  drag.active = true;
+  drag.offset = drag.y - rect.top;
+  drag.ghost = drag.card.cloneNode(true);
+  drag.ghost.classList.add("memo-ghost");
+  drag.ghost.setAttribute("aria-hidden", "true");
+  drag.ghost.inert = true;
+  drag.ghost.style.left = rect.left + "px";
+  drag.ghost.style.width = rect.width + "px";
+  document.body.append(drag.ghost);
+  drag.card.classList.add("memo-placeholder");
+  paintDrag();
+}
+
+function paintDrag() {
+  if (!drag?.active) return;
+  const y = drag.lastY;
+  const bottom = nav.getBoundingClientRect().top;
+  if (y < 53) window.scrollBy(0, -Math.min(17, 53 - y));
+  else if (y > bottom - 30) window.scrollBy(0, Math.min(17, y - bottom + 30));
+  drag.ghost.style.top = (y - drag.offset) + "px";
+  const before = [...drag.list.children].find(card => {
+    if (card === drag.card) return false;
+    const rect = card.getBoundingClientRect();
+    return y < rect.top + rect.height / 2;
+  }) || null;
+  if (drag.card.nextElementSibling !== before) drag.list.insertBefore(drag.card, before);
+  drag.frame = requestAnimationFrame(paintDrag);
+}
+
+function moveDrag(x, y) {
+  if (!drag) return;
+  if (!drag.active && Math.hypot(x - drag.x, y - drag.y) > 9) {
+    finishDrag(true);
+    return;
+  }
+  drag.lastY = y;
+}
+
+function finishDrag(cancelled) {
+  if (!drag) return;
+  const current = drag;
+  if (current.active && !cancelled) {
+    cancelAnimationFrame(current.frame);
+    paintDrag();
+  }
+  drag = null;
+  clearTimeout(current.timer);
+  if (!current.active) return;
+  cancelAnimationFrame(current.frame);
+  current.ghost.remove();
+  current.card.classList.remove("memo-placeholder");
+  suppressMemoClickUntil = Date.now() + 450;
+  if (!cancelled) {
+    const order = [...current.list.children].map(card => card.dataset.memoId);
+    if (order.some((id, index) => data.memos[index].id !== id)) {
+      save(next => {
+        const byId = new Map(next.memos.map(memo => [memo.id, memo]));
+        next.memos = order.map(id => byId.get(id));
+      });
+    }
+  }
+  render();
+}
+
+document.addEventListener("pointerdown", event => {
+  if (event.pointerType === "touch" || event.button !== 0 || event.target.closest(".dots")) return;
+  beginDrag(event.target.closest(".memo-card"), event.clientX, event.clientY, null);
+});
+document.addEventListener("pointermove", event => {
+  if (drag && drag.touchId === null) moveDrag(event.clientX, event.clientY);
+});
+document.addEventListener("pointerup", () => { if (drag?.touchId === null) finishDrag(false); });
+document.addEventListener("pointercancel", () => { if (drag?.touchId === null) finishDrag(true); });
+document.addEventListener("touchstart", event => {
+  if (event.touches.length !== 1) {
+    finishDrag(true);
+    return;
+  }
+  if (event.target.closest(".dots")) return;
+  const touch = event.changedTouches[0];
+  beginDrag(event.target.closest(".memo-card"), touch.clientX, touch.clientY, touch.identifier);
+}, { passive: true });
+document.addEventListener("touchmove", event => {
+  if (!drag || drag.touchId === null) return;
+  const touch = Array.from(event.changedTouches).find(item => item.identifier === drag.touchId);
+  if (!touch) return;
+  if (drag.active && event.cancelable) event.preventDefault();
+  moveDrag(touch.clientX, touch.clientY);
+}, { passive: false });
+document.addEventListener("touchend", event => {
+  if (!drag || !Array.from(event.changedTouches).some(touch => touch.identifier === drag.touchId)) return;
+  if (drag.active && event.cancelable) event.preventDefault();
+  finishDrag(false);
+}, { passive: false });
+document.addEventListener("touchcancel", () => finishDrag(true));
+document.addEventListener("contextmenu", event => {
+  if (event.target.closest(".memo-card")) event.preventDefault();
+});
+window.addEventListener("blur", () => finishDrag(true));
+window.addEventListener("resize", () => closeMenu());
+window.addEventListener("scroll", () => closeMenu(), { passive: true });
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && menuAnchor) {
+    event.preventDefault();
+    closeMenu(true);
+  }
+  if (event.key === "Escape" && drag) finishDrag(true);
+});
+
+const actions = {
+  tab: id => go({ tab: id }),
+  back: () => go({ tab: view.tab }),
+  close: () => closeDialog(),
+  menu: (_id, button) => openMenu(button),
+  "new-memo": () => editMemo(),
+  "open-memo": id => { if (Date.now() >= suppressMemoClickUntil) openMemo(id); },
+  "edit-memo": editMemo,
+  "delete-memo": deleteMemo,
+  "memo-up": id => reorderMemo(id, -1),
+  "memo-down": id => reorderMemo(id, 1),
+  "download-backup": downloadBackup,
+  "restore-backup": chooseBackup,
+  "new-roster": () => editRoster(),
+  "open-roster": id => go({ tab: "manage", rosterId: id }),
+  "edit-roster": editRoster,
+  "delete-roster": deleteRoster,
+  "new-member": () => editMember(),
+  "edit-member": editMember,
+  "delete-member": deleteMember,
+  presets: showPresets,
+  "new-preset": () => editPreset(),
+  "edit-preset": editPreset,
+  "delete-preset": deletePreset,
+  "new-plan": () => editPlan(),
+  "edit-plan": editPlan,
+  "delete-plan": deletePlan,
+  "choose-date": chooseDate,
+  "reset-date": resetDate,
+  export: chooseExport,
+  "export-checked": () => showExport(true),
+  "export-unchecked": () => showExport(false)
+};
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button || button.dataset.action !== "menu") closeMenu(Boolean(button && menu.contains(button)));
+  if (button && !button.disabled) actions[button.dataset.action]?.(button.dataset.id, button);
+});
+
+modal.addEventListener("input", event => {
+  const input = event.target;
+  if (input.matches(".entity-content input")) {
+    const length = contentLength(input.value);
+    const counter = input.closest(".entity-content").querySelector(".content-count");
+    counter.textContent = contentCountText(length);
+    counter.toggleAttribute("data-over-limit", length > maxContentLength);
+    return;
+  }
+  if (!input.matches("[data-member-search]")) return;
+  const picker = input.closest(".member-picker");
+  const query = searchText(input.value.trim());
+  let hasMatch = false;
+  for (const option of picker.querySelectorAll("[data-pick-option]")) {
+    option.hidden = !option.dataset.pickOption.includes(query);
+    if (!option.hidden) hasMatch = true;
+  }
+  picker.querySelector("[data-no-results]").hidden = hasMatch;
+  picker.querySelector(".pick-list").scrollTop = 0;
+});
+
+modal.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.isComposing && event.target.matches("[data-member-search]")) event.preventDefault();
+});
+
+modal.addEventListener("change", event => {
+  const checkbox = event.target;
+  if (!checkbox.matches('input[name="member"]')) return;
+  const picker = checkbox.closest(".member-picker");
+  const count = picker.querySelectorAll('input[name="member"]:checked:not(:disabled)').length;
+  picker.querySelector("[data-pick-count]").textContent = "已选 " + count + " 项";
+});
+
+main.addEventListener("change", event => {
+  const checkbox = event.target;
+  if (checkbox.matches("[data-member-check]")) changeChecks([checkbox.dataset.memberCheck], checkbox.checked);
+  if (checkbox.matches("[data-group-check]")) {
+    const members = checkbox.closest(".group").querySelectorAll("[data-member-check]");
+    changeChecks(Array.from(members, member => member.dataset.memberCheck), checkbox.checked);
+  }
+});
+
+document.querySelector(".brand-mark").innerHTML = icon("record");
+recordSearch.innerHTML = memberSearchField('id="record-query" aria-controls="record-list"');
+const recordQuery = recordSearch.querySelector("input");
+recordQuery.addEventListener("input", () => {
+  if (recordSearch.hidden) return;
+  filterRecording();
+  window.scrollTo(0, 0);
+});
+nav.innerHTML = tabs.map(tab => '<button type="button" class="nav-button" ' + action("tab", tab.key) + '>'
+  + icon(tab.icon) + '<span>' + esc(tab.label) + '</span></button>').join("");
+render();
+</script>
+</body>
+</html>
